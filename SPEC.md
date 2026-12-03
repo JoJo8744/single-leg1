@@ -10,7 +10,7 @@ For each: meaning, unit/format, allowed range, default.
 - **Strike:** strike price, dollars per share. Must be > 0. Default: 100.
 - **Premium:** price paid (long) or received (short) for the option, dollars per share (e.g. 5.85). Must be > 0. Default: the calculated theoretical price; the user can override it with what they actually paid. Only used for P&L / payoff.
 - **Implied volatility:** typed as a percentage (30 = 30%), converted to a decimal (0.30) for the math. Allowed: 1 to 500. Default: 30.
-- **Days to expiry:** calendar days, whole numbers. Must be ≥ 0. Default: 30. At 0 days, T = 0 breaks Black-Scholes (division by zero), so show intrinsic value and handle the Greeks separately (decide in step 11).
+- **Days to expiry:** calendar days, decimals allowed (e.g. 3.27 = 3 days and about 6.5 hours until the 4:00 p.m. ET close on expiry day). Must be ≥ 0. Default: 30. Fractions matter for short-dated options: with whole days, a 3-day option was noticeably mispriced. At 0 days, T = 0 breaks Black-Scholes (division by zero), so show intrinsic value and handle the Greeks separately (decide in step 11).
 - **Risk-free rate:** typed as a percentage (4.5 = 4.5%), converted to a decimal (0.045) for the math. Allowed: 0 to 20. Default: 4.
 - **Call / Put:** toggle. Default: Call.
 - **Long / Short:** toggle, independent of Call/Put (long = bought, short = sold). Default: Long.
