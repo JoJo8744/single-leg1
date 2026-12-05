@@ -1,10 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { optionPrice } from "@/lib/blackScholes";
+import { optionPrice, delta, gamma, theta, vega, rho } from "@/lib/blackScholes";
+import ResultCard from "@/components/ResultCard";
 
-// Step 7: the input form, wired to state.
-// Results (price + Greeks) come in step 8, the payoff chart and premium in step 9,
+// Input form (step 7) and result cards (step 8).
+// Still to come: payoff chart and premium in step 9,
 // Call/Put, Long/Short and quantity in step 10, validation in step 11.
 
 export default function OptionsCalculator() {
@@ -24,9 +25,15 @@ export default function OptionsCalculator() {
   const T = Number(days) / 365;
   const r = Number(ratePercent) / 100;
 
-  // Temporary wiring check. Always a call for now: the Call/Put toggle comes in step 10.
+  // Results, recalculated on every render (every keystroke). No extra state needed.
+  // Per share, long, always a call for now: Call/Put and position values come in step 10.
   // Note the argument order: S, K, T, r, sigma (T before r, sigma last).
   const price = optionPrice(S, K, T, r, sigma, "call");
+  const deltaValue = delta(S, K, T, r, sigma, "call");
+  const gammaValue = gamma(S, K, T, r, sigma);
+  const thetaValue = theta(S, K, T, r, sigma, "call");
+  const vegaValue = vega(S, K, T, r, sigma);
+  const rhoValue = rho(S, K, T, r, sigma, "call");
 
   return (
     <main className="mx-auto w-full max-w-xl p-8">
@@ -40,18 +47,14 @@ export default function OptionsCalculator() {
         <NumberInput label="Risk-free rate (%)" value={ratePercent} onChange={setRatePercent} />
       </form>
 
-      {/* Temporary: step 8 replaces this with proper result cards. */}
-      <p className="mt-6 font-mono">Theoretical call price (per share): {show(price)}</p>
-
-      {/* Temporary check panel: shows exactly what the math functions will receive.
-          Step 8 replaces this with the real result cards. */}
-      <section className="mt-8 rounded border border-gray-300 p-4 font-mono text-sm">
-        <h2 className="mb-2 font-sans font-semibold">Values sent to the math (temporary)</h2>
-        <p>S = {show(S)}</p>
-        <p>K = {show(K)}</p>
-        <p>sigma = {show(sigma)}</p>
-        <p>T = {show(T)} years</p>
-        <p>r = {show(r)}</p>
+      {/* Result cards: 2 columns on mobile, 3 from the sm breakpoint up. */}
+      <section className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3">
+        <ResultCard label="Theoretical price (call)" value={formatNumber(price, 2)} hint="per share" />
+        <ResultCard label="Delta" value={formatNumber(deltaValue, 4)} hint="per $1 move in spot, per share" />
+        <ResultCard label="Gamma" value={formatNumber(gammaValue, 4)} hint="change in delta per $1 move, per share" />
+        <ResultCard label="Theta" value={formatNumber(thetaValue, 4)} hint="per day, per share" />
+        <ResultCard label="Vega" value={formatNumber(vegaValue, 4)} hint="per 1% vol move, per share" />
+        <ResultCard label="Rho" value={formatNumber(rhoValue, 4)} hint="per 1% rate move, per share" />
       </section>
     </main>
   );
@@ -82,7 +85,8 @@ function NumberInput({
   );
 }
 
-// Never show NaN (SPEC rule). Full validation comes in step 11.
-function show(x: number): string {
-  return Number.isFinite(x) ? String(x) : "invalid input";
+// Round for display only (the math stays at full precision).
+// Never show NaN or Infinity (SPEC rule): show "—" instead. Full validation comes in step 11.
+function formatNumber(x: number, decimals: number): string {
+  return Number.isFinite(x) ? x.toFixed(decimals) : "—";
 }
