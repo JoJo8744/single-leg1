@@ -7,6 +7,12 @@
 // Relative import (not "@/lib/...") so Vitest can find it without extra config.
 import { optionPrice } from "./blackScholes";
 
+// Per share -> per position (SPEC: × 100 shares × quantity × +1 long / −1 short).
+// This is the ONLY place that multiplies by 100 × quantity × direction. Reuse it everywhere.
+export function toPosition(perShare: number, quantity: number, direction: 1 | -1): number {
+  return perShare * 100 * quantity * direction;
+}
+
 // One point on the chart. expiry/today are left out (undefined) when they can't be calculated,
 // so the chart simply skips them instead of drawing NaN.
 export type PayoffPoint = {
@@ -33,9 +39,6 @@ export function payoffData(params: {
   // No sensible spot range without a valid spot.
   if (!Number.isFinite(S) || S <= 0) return [];
 
-  // Per share -> per position, in one place (SPEC: × 100 × quantity × ±1).
-  const multiplier = 100 * quantity * direction;
-
   // x-axis: spot − 20% to spot + 20% in equal steps.
   const low = S * 0.8;
   const high = S * 1.2;
@@ -48,10 +51,10 @@ export function payoffData(params: {
 
     // At expiry the option is worth only its intrinsic value.
     const intrinsic = type === "call" ? Math.max(s - K, 0) : Math.max(K - s, 0);
-    const expiry = (intrinsic - premium) * multiplier;
+    const expiry = toPosition(intrinsic - premium, quantity, direction);
 
     // Today: Black-Scholes value at this spot, same K, T, r, sigma.
-    const today = (optionPrice(s, K, T, r, sigma, type) - premium) * multiplier;
+    const today = toPosition(optionPrice(s, K, T, r, sigma, type) - premium, quantity, direction);
 
     const point: PayoffPoint = { spot: s };
     if (Number.isFinite(expiry)) point.expiry = expiry;
@@ -69,4 +72,32 @@ export function payoffData(params: {
 // Spot at expiry where P&L = 0. Same for long and short, and for any quantity.
 export function breakevenAtExpiry(K: number, premium: number, type: "call" | "put"): number {
   return type === "call" ? K + premium : K - premium;
+}
+
+// Max profit and max loss at expiry, per position, both as POSITIVE amounts.
+// Infinity means "Unlimited" (the UI shows the word).
+//   long call:  profit Unlimited,        loss premium
+//   short call: profit premium,          loss Unlimited
+//   long put:   profit K − premium,      loss premium     (best case: stock goes to 0)
+//   short put:  profit premium,          loss K − premium (worst case: stock goes to 0)
+export function maxProfitLoss(
+  K: number,
+  premium: number,
+  type: "call" | "put",
+  direction: 1 | -1,
+  quantity: number,
+): { maxProfit: number; maxLoss: number } {
+  // Positive amounts, so direction is +1 here; the side only decides WHICH amount is which.
+  const premiumTotal = toPosition(premium, quantity, 1);
+  const strikeMinusPremiumTotal = toPosition(K - premium, quantity, 1);
+
+  if (type === "call") {
+    return direction === 1
+      ? { maxProfit: Infinity, maxLoss: premiumTotal }
+      : { maxProfit: premiumTotal, maxLoss: Infinity };
+  } else {
+    return direction === 1
+      ? { maxProfit: strikeMinusPremiumTotal, maxLoss: premiumTotal }
+      : { maxProfit: premiumTotal, maxLoss: strikeMinusPremiumTotal };
+  }
 }

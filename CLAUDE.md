@@ -24,8 +24,8 @@ Single-leg options calculator: Black-Scholes price, Greeks and a payoff chart. I
 | 7 | Input form wired to state | ✅ done | AI scaffolds, owner reads it through |
 | 8 | Results display: cards for price and each Greek, live updates | ✅ done | Heavy AI |
 | 9 | Payoff chart with Recharts | ✅ done | Heavy AI |
-| 10 | Call/Put and Long/Short toggles, quantity | **next** | AI codes, owner verifies signs flip correctly for shorts |
-| 11 | Edge cases and validation (no NaN, T = 0) | todo | AI finds cases, owner decides behavior |
+| 10 | Call/Put and Long/Short toggles, quantity | ✅ done | AI codes, owner verifies signs flip correctly for shorts |
+| 11 | Edge cases and validation (no NaN, T = 0) | **next** | AI finds cases, owner decides behavior |
 | 12 | Tailwind styling and mobile layout | todo | Heavy AI |
 | 13 | Deploy and compare with a real trade on tastytrade | todo | Owner |
 

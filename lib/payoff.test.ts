@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { optionPrice } from "./blackScholes";
-import { payoffData, breakevenAtExpiry } from "./payoff";
+import { payoffData, breakevenAtExpiry, toPosition, maxProfitLoss } from "./payoff";
 
 // Helper: is `actual` within `tolerance` of `expected`?
 function near(actual: number, expected: number, tolerance: number) {
@@ -77,5 +77,38 @@ describe("invalid input never produces NaN", () => {
   it("spot 0 or NaN gives no points", () => {
     expect(payoffData({ ...longCall, S: 0 })).toEqual([]);
     expect(payoffData({ ...longCall, S: NaN })).toEqual([]);
+  });
+});
+
+describe("toPosition", () => {
+  it("per share × 100 × quantity × direction", () => {
+    expect(toPosition(0.5, 2, 1)).toBe(100);
+    expect(toPosition(0.5, 2, -1)).toBe(-100);
+    expect(toPosition(-0.0624, 1, -1)).toBeCloseTo(6.24, 10); // short theta turns positive
+  });
+});
+
+describe("max profit / max loss (2 contracts, premium 3, strike 100)", () => {
+  it("long call", () => {
+    expect(maxProfitLoss(100, 3, "call", 1, 2)).toEqual({ maxProfit: Infinity, maxLoss: 600 });
+  });
+  it("short call", () => {
+    expect(maxProfitLoss(100, 3, "call", -1, 2)).toEqual({ maxProfit: 600, maxLoss: Infinity });
+  });
+  it("long put", () => {
+    expect(maxProfitLoss(100, 3, "put", 1, 2)).toEqual({ maxProfit: 19400, maxLoss: 600 });
+  });
+  it("short put", () => {
+    expect(maxProfitLoss(100, 3, "put", -1, 2)).toEqual({ maxProfit: 600, maxLoss: 19400 });
+  });
+});
+
+describe("payoff data, long 1 put", () => {
+  it("max loss at expiry is the premium paid × 100 for spots at or above the strike", () => {
+    const putPremium = optionPrice(S, K, T, r, sigma, "put");
+    const data = payoffData({ ...longCall, type: "put", premium: putPremium });
+    for (const p of data.filter((p) => p.spot >= K)) {
+      near(p.expiry!, -putPremium * 100, 1e-9);
+    }
   });
 });
