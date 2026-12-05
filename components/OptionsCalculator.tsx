@@ -2,11 +2,12 @@
 
 import { useState } from "react";
 import { optionPrice, delta, gamma, theta, vega, rho } from "@/lib/blackScholes";
+import { payoffData, breakevenAtExpiry } from "@/lib/payoff";
 import ResultCard from "@/components/ResultCard";
+import PayoffChart from "@/components/PayoffChart";
 
-// Input form (step 7) and result cards (step 8).
-// Still to come: payoff chart and premium in step 9,
-// Call/Put, Long/Short and quantity in step 10, validation in step 11.
+// Input form (step 7), result cards (step 8) and payoff chart (step 9).
+// Still to come: premium input, Call/Put, Long/Short and quantity in step 10, validation in step 11.
 
 export default function OptionsCalculator() {
   // Each input keeps what the user typed as a STRING (controlled inputs, see SPEC).
@@ -35,6 +36,12 @@ export default function OptionsCalculator() {
   const vegaValue = vega(S, K, T, r, sigma);
   const rhoValue = rho(S, K, T, r, sigma, "call");
 
+  // Payoff chart data. Temporary: premium = theoretical price, long 1 contract, call.
+  // Step 10 replaces the fixed "call", 1 and 1 with the toggles and quantity input.
+  const premium = price;
+  const chartData = payoffData({ S, K, T, r, sigma, type: "call", premium, direction: 1, quantity: 1 });
+  const breakeven = breakevenAtExpiry(K, premium, "call");
+
   return (
     <main className="mx-auto w-full max-w-xl p-8">
       <h1 className="mb-6 text-2xl font-bold">Options Calculator</h1>
@@ -55,6 +62,13 @@ export default function OptionsCalculator() {
         <ResultCard label="Theta" value={formatNumber(thetaValue, 4)} hint="per day, per share" />
         <ResultCard label="Vega" value={formatNumber(vegaValue, 4)} hint="per 1% vol move, per share" />
         <ResultCard label="Rho" value={formatNumber(rhoValue, 4)} hint="per 1% rate move, per share" />
+      </section>
+
+      {/* Payoff chart: P&L per position, at expiry and today. */}
+      <section className="mt-8">
+        <h2 className="mb-2 font-semibold">Payoff (long 1 call, per position)</h2>
+        <PayoffChart data={chartData} spot={S} breakeven={breakeven} />
+        <p className="mt-2 text-sm">Breakeven at expiry: ${formatNumber(breakeven, 2)}</p>
       </section>
     </main>
   );
