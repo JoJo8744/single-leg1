@@ -25,8 +25,8 @@ Single-leg options calculator: Black-Scholes price, Greeks and a payoff chart. I
 | 8 | Results display: cards for price and each Greek, live updates | ✅ done | Heavy AI |
 | 9 | Payoff chart with Recharts | ✅ done | Heavy AI |
 | 10 | Call/Put and Long/Short toggles, quantity | ✅ done | AI codes, owner verifies signs flip correctly for shorts |
-| 11 | Edge cases and validation (no NaN, T = 0) | **next** | AI finds cases, owner decides behavior |
-| 12 | Tailwind styling and mobile layout | todo | Heavy AI |
+| 11 | Edge cases and validation (no NaN, T = 0) | ✅ done | AI finds cases, owner decides behavior |
+| 12 | Tailwind styling and mobile layout | **next** | Heavy AI |
 | 13 | Deploy and compare with a real trade on tastytrade | todo | Owner |
 
 Do one step at a time. Update the status column in this file when a step is finished.
@@ -36,10 +36,16 @@ Do one step at a time. Update the status column in this file when a step is fini
 app/
   layout.tsx          root layout (leave as is)
   page.tsx            homepage; should only render <OptionsCalculator />
-components/           UI components (e.g. OptionsCalculator.tsx, GreekCard.tsx, PayoffChart.tsx)
-lib/
+components/
+  OptionsCalculator.tsx  inputs + state; validates via lib/validate.ts, renders <Results /> only if valid
+  Results.tsx            result cards, payoff chart, max profit/loss (gets valid inputs only)
+  ResultCard.tsx, PayoffChart.tsx, SegmentedToggle.tsx
+lib/                     pure functions, each with a *.test.ts next to it
   blackScholes.ts     math engine (owner wrote it by hand)
-  blackScholes.test.ts
+  pricing.ts          wrapper: Black-Scholes when T > 0, expiry rules when T = 0
+  payoff.ts           toPosition (the only × 100 × qty × direction), chart data, breakeven, max P/L
+  validate.ts         all input validation + toMathUnits (the only % / 100 and days / 365)
+  format.ts           formatNumber: the only display rounding; NaN/Infinity/null -> "—", no "-0.00"
 SPEC.md
 ```
 
@@ -60,15 +66,16 @@ rho(S, K, T, r, sigma, type)
 
 **Rules:**
 - Do **not** change this file unless the owner asks. The owner wrote it as a learning exercise; don't refactor it for style.
+- Only `lib/pricing.ts` (and tests) may import `lib/blackScholes.ts`. Everything else gets prices and Greeks from `pricing.ts`.
 - After any change to `lib/`, run `npm test`. All tests must pass.
-- No rounding inside `lib/`. Round only when displaying.
+- No rounding in the math. Round only when displaying, and only through `formatNumber` in `lib/format.ts`.
 
 ## Conventions (from SPEC.md)
 - Users type **percentages** (IV 55.5, rate 4); divide by 100 right before calling the math.
 - Days to expiry: calendar days, **decimals allowed** (3.27); T = days / 365.
 - Convert to position values in the UI only: × 100 × quantity × (+1 long / −1 short).
 - Short positions flip the sign of all position Greeks and of P&L / position value, not of the option's price.
-- Input state holds strings (controlled inputs); convert with `Number()` before the math.
+- Input state holds strings (controlled inputs); parse and validate them only through `validateInputs` in `lib/validate.ts` (strict `Number()`, comma accepted as decimal).
 - Never show `NaN` to the user; show a message instead.
 - Components with state or event handlers need `"use client"` at the top.
 - Use the `@/` import alias (e.g. `import { optionPrice } from "@/lib/blackScholes"`).

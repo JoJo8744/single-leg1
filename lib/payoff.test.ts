@@ -60,18 +60,18 @@ describe("short flips the sign", () => {
 });
 
 describe("invalid input never produces NaN", () => {
-  it("T = 0: no NaN; where today exists it equals the expiry payoff", () => {
-    // At T = 0 optionPrice gives intrinsic value when spot ≠ strike,
-    // and NaN exactly at spot = strike (0 / 0 inside d1). That point's "today" must be left out.
+  it("T = 0: today equals expiry at every one of the 101 points, with no gaps", () => {
+    // lib/pricing.ts uses intrinsic value at T = 0, including exactly at the strike.
     const data = payoffData({ ...longCall, T: 0 });
     expect(data.length).toBe(101);
     for (const p of data) {
       expect(Number.isFinite(p.expiry)).toBe(true);
-      if (p.today !== undefined) near(p.today, p.expiry!, 1e-9);
+      expect(Number.isFinite(p.today)).toBe(true);
+      near(p.today!, p.expiry!, 1e-9);
     }
     const atStrike = payoffData({ ...longCall, T: 0, S: K / 0.8, points: 2 })[0]; // first point = K
     expect(atStrike.spot).toBe(K);
-    expect(atStrike.today).toBeUndefined();
+    near(atStrike.today!, atStrike.expiry!, 1e-9);
   });
 
   it("spot 0 or NaN gives no points", () => {

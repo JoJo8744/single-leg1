@@ -1,11 +1,11 @@
 // Payoff calculations for the chart (step 9).
-// Pure math, no React. Uses the owner's optionPrice for the "today" curve.
+// Pure math, no React. Uses lib/pricing.ts (Black-Scholes, or intrinsic at expiry) for the "today" curve.
 //
 // Units: S, K, premium in dollars per share; T in years; r and sigma as decimals.
 // Output P&L is per POSITION: × 100 shares × quantity × direction (+1 long, −1 short).
 
 // Relative import (not "@/lib/...") so Vitest can find it without extra config.
-import { optionPrice } from "./blackScholes";
+import { optionValue, intrinsicValue } from "./pricing";
 
 // Per share -> per position (SPEC: × 100 shares × quantity × +1 long / −1 short).
 // This is the ONLY place that multiplies by 100 × quantity × direction. Reuse it everywhere.
@@ -50,11 +50,10 @@ export function payoffData(params: {
     const s = low + i * step;
 
     // At expiry the option is worth only its intrinsic value.
-    const intrinsic = type === "call" ? Math.max(s - K, 0) : Math.max(K - s, 0);
-    const expiry = toPosition(intrinsic - premium, quantity, direction);
+    const expiry = toPosition(intrinsicValue(s, K, type) - premium, quantity, direction);
 
-    // Today: Black-Scholes value at this spot, same K, T, r, sigma.
-    const today = toPosition(optionPrice(s, K, T, r, sigma, type) - premium, quantity, direction);
+    // Today: Black-Scholes value at this spot, same K, T, r, sigma (intrinsic when T = 0).
+    const today = toPosition(optionValue(s, K, T, r, sigma, type) - premium, quantity, direction);
 
     const point: PayoffPoint = { spot: s };
     if (Number.isFinite(expiry)) point.expiry = expiry;

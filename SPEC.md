@@ -6,15 +6,15 @@ Conventions match tastytrade so results can be checked against the broker.
 ## Inputs
 For each: meaning, unit/format, allowed range, default.
 
-- **Spot price:** current price of the underlying, dollars per share (e.g. 156.13). Must be > 0. Default: 100.
-- **Strike:** strike price, dollars per share. Must be > 0. Default: 100.
+- **Spot price:** current price of the underlying, dollars per share (e.g. 156.13). Must be > 0 and at most 1,000,000. Default: 100.
+- **Strike:** strike price, dollars per share. Must be > 0 and at most 1,000,000. Default: 100.
 - **Premium:** price paid (long) or received (short) for the option, dollars per share (e.g. 5.85). Must be > 0. Default: the calculated theoretical price; the user can override it with what they actually paid. Only used for P&L / payoff.
 - **Implied volatility:** typed as a percentage (30 = 30%), converted to a decimal (0.30) for the math. Allowed: 1 to 500. Default: 30.
-- **Days to expiry:** calendar days, decimals allowed (e.g. 3.27 = 3 days and about 6.5 hours until the 4:00 p.m. ET close on expiry day). Must be ≥ 0. Default: 30. Fractions matter for short-dated options: with whole days, a 3-day option was noticeably mispriced. At 0 days, T = 0 breaks Black-Scholes (division by zero), so show intrinsic value and handle the Greeks separately (decide in step 11).
+- **Days to expiry:** calendar days, decimals allowed (e.g. 3.27 = 3 days and about 6.5 hours until the 4:00 p.m. ET close on expiry day). Must be ≥ 0. Default: 30. Fractions matter for short-dated options: with whole days, a 3-day option was noticeably mispriced. At 0 days, T = 0 breaks Black-Scholes (division by zero), so (decided in step 11): price = intrinsic value (call max(S − K, 0), put max(K − S, 0)); delta = +1 / −1 if in the money, 0 if out of the money, "—" if spot = strike exactly; gamma, theta, vega and rho show "—". Cards show an "At expiry" note.
 - **Risk-free rate:** typed as a percentage (4.5 = 4.5%), converted to a decimal (0.045) for the math. Allowed: 0 to 20. Default: 4.
 - **Call / Put:** toggle. Default: Call.
 - **Long / Short:** toggle, independent of Call/Put (long = bought, short = sold). Default: Long.
-- **Quantity:** number of contracts, whole number ≥ 1. Multiplier: 100 shares per contract. Default: 1.
+- **Quantity:** number of contracts, whole number from 1 to 10,000. Multiplier: 100 shares per contract. Default: 1.
 
 ## Outputs
 Math functions always work **per share** and always return the **long** value.
