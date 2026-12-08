@@ -2,7 +2,7 @@
 // Only ever rendered with VALID inputs (OptionsCalculator checks first), so no validation here.
 
 import { quote } from "@/lib/pricing";
-import { payoffData, breakevenAtExpiry, toPosition, maxProfitLoss } from "@/lib/payoff";
+import { payoffData, breakevenAtExpiry, toPosition, maxProfitLoss, chartRange } from "@/lib/payoff";
 import { toMathUnits, type ValidInputs } from "@/lib/validate";
 import { formatNumber, formatMoney } from "@/lib/format";
 import ResultCard from "@/components/ResultCard";
@@ -38,6 +38,7 @@ export default function Results({
 
   const chartData = payoffData({ S, K, T, r, sigma, type, premium, direction, quantity: q });
   const breakeven = breakevenAtExpiry(K, premium, type);
+  const range = chartRange(S, K, breakeven); // same range payoffData used: low, high and the tick step
   const { maxProfit, maxLoss } = maxProfitLoss(K, premium, type, direction, q);
 
   // e.g. "long 1 call", "short 2 puts"
@@ -116,7 +117,7 @@ export default function Results({
       {/* Payoff chart: P&L per position, at expiry and today. */}
       <section className="min-w-0 rounded-xl border border-neutral-800 bg-neutral-900 p-4">
         <h2 className="mb-3 font-semibold text-neutral-100">Payoff ({positionText}, per position)</h2>
-        <PayoffChart data={chartData} spot={S} breakeven={breakeven} />
+        <PayoffChart data={chartData} spot={S} breakeven={breakeven} range={range} />
       </section>
     </div>
   );

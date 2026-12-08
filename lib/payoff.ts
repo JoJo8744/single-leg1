@@ -39,9 +39,8 @@ export function payoffData(params: {
   // No sensible spot range without a valid spot.
   if (!Number.isFinite(S) || S <= 0) return [];
 
-  // x-axis: spot − 20% to spot + 20% in equal steps.
-  const low = S * 0.8;
-  const high = S * 1.2;
+  // x-axis range: see chartRange below. Then `points` spots evenly from low to high.
+  const { low, high } = chartRange(S, K, breakevenAtExpiry(K, premium, type));
   const step = (high - low) / (points - 1);
 
   const data: PayoffPoint[] = [];
@@ -66,6 +65,45 @@ export function payoffData(params: {
   }
 
   return data;
+}
+
+// The chart's x-axis range, in clean numbers. Returns low, high and the tick step.
+// 1. Core: spot ±20%, stretched to include the strike and the breakeven.
+// 2. Padding: 25% of the core width on each side, so the breakeven is never squeezed against an edge
+//    (a breakeven at the core edge ends up 0.25 / 1.5 = 16.7% in from the chart edge).
+// 3. Step: about 5 intervals, rounded UP to a "nice" number (1, 2 or 5 × a power of 10: … 5, 10, 20, 50 …).
+// 4. Round low down and high up to whole steps, so the ticks land on clean numbers ($60, $80, … $160).
+// 5. If rounding left the breakeven within 15% of an edge, add one more step on that side.
+// Example: spot 100, strike 100, breakeven 140 -> core 80–140 -> padded 65–155 -> step 20 -> 60–160.
+export function chartRange(S: number, K: number, breakeven: number): { low: number; high: number; step: number } {
+  // A breakeven <= 0 (put with premium >= strike) isn't a real spot: treat it as 0.
+  const be = Math.max(breakeven, 0);
+
+  const coreLow = Math.min(S * 0.8, K, be);
+  const coreHigh = Math.max(S * 1.2, K, be);
+  const pad = (coreHigh - coreLow) * 0.25;
+
+  const step = niceStep((coreHigh - coreLow + 2 * pad) / 5);
+  // Spot can't go below 0. Near 0 that's the one case where the breakeven can sit closer to the edge.
+  let low = Math.max(0, Math.floor((coreLow - pad) / step) * step);
+  let high = Math.ceil((coreHigh + pad) / step) * step;
+
+  // 5. Safety check: rounding can widen one side more than the other, which squeezes the breakeven
+  //    toward the opposite edge. If it's within 15% of an edge, add one more step on that side.
+  //    (Not below 0: near $0 the breakeven may stay closer to the left edge.)
+  while (low > 0 && (be - low) / (high - low) < 0.15) low = Math.max(0, low - step);
+  while ((high - be) / (high - low) < 0.15) high += step;
+
+  return { low, high, step };
+}
+
+// Smallest "nice" number (1, 2 or 5 × a power of 10) that is >= raw. E.g. 18 -> 20, 34.5 -> 50, 0.3 -> 0.5.
+function niceStep(raw: number): number {
+  const power = 10 ** Math.floor(Math.log10(raw)); // 18 -> 10, 0.3 -> 0.1
+  for (const m of [1, 2, 5]) {
+    if (m * power >= raw) return m * power;
+  }
+  return 10 * power;
 }
 
 // Spot at expiry where P&L = 0. Same for long and short, and for any quantity.
