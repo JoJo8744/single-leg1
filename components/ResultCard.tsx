@@ -14,11 +14,15 @@ export default function ResultCard({
   note?: string;
 }) {
   return (
-    <div className="rounded border border-gray-300 p-4">
-      <p className="text-sm text-gray-500">{label}</p>
-      <p className="text-2xl font-semibold">{value}</p>
-      {hint && <p className="text-xs text-gray-500">{hint}</p>}
-      {note && <p className="mt-1 text-xs font-medium text-amber-700">{note}</p>}
+    // min-w-0: lets the card shrink inside the grid instead of pushing the page wider.
+    <div className="min-w-0 rounded-xl border border-neutral-800 bg-neutral-900 p-4">
+      <p className="text-sm break-words text-neutral-400">{label}</p>
+      {/* truncate = last resort: cut with "…" if it still doesn't fit. title shows the full value on hover. */}
+      <p className="truncate text-xl font-semibold text-neutral-50 sm:text-2xl" title={value}>
+        {value}
+      </p>
+      {hint && <p className="mt-1 text-xs break-words text-neutral-500">{hint}</p>}
+      {note && <p className="mt-1 text-xs font-medium text-sky-400">{note}</p>}
     </div>
   );
 }

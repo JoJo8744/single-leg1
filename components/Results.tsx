@@ -4,7 +4,7 @@
 import { quote } from "@/lib/pricing";
 import { payoffData, breakevenAtExpiry, toPosition, maxProfitLoss } from "@/lib/payoff";
 import { toMathUnits, type ValidInputs } from "@/lib/validate";
-import { formatNumber } from "@/lib/format";
+import { formatNumber, formatMoney } from "@/lib/format";
 import ResultCard from "@/components/ResultCard";
 import PayoffChart from "@/components/PayoffChart";
 
@@ -45,14 +45,16 @@ export default function Results({
   const note = atExpiry ? "At expiry" : undefined;
 
   return (
-    <>
-      {/* Result cards: 2 columns on mobile, 3 from the sm breakpoint up.
-          Price: per share (never flips). Greeks: per position (flip for short), per share underneath. */}
-      <section className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3">
+    // Order (also the reading order on a phone): cards, P&L summary, chart.
+    <div className="flex flex-col gap-6">
+      {/* Result cards: 2 columns, 3 from lg up (at md the right column is still narrow).
+          Price: per share (never flips). Greeks: per position (flip for short), per share underneath.
+          Greeks stay neutral in color: green/red is only for money results. */}
+      <section className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
         <ResultCard
           label={`Theoretical price (${type}, per share)`}
-          value={formatNumber(price, 2)}
-          hint={`Position value: ${formatNumber(position(price), 2, "$")}`}
+          value={formatMoney(price)}
+          hint={`Position value: ${formatMoney(position(price))}`}
           note={note}
         />
         <ResultCard
@@ -87,19 +89,47 @@ export default function Results({
         />
       </section>
 
-      {/* Payoff chart: P&L per position, at expiry and today. */}
-      <section className="mt-8">
-        <h2 className="mb-2 font-semibold">Payoff ({positionText}, per position)</h2>
-        <PayoffChart data={chartData} spot={S} breakeven={breakeven} />
-        <div className="mt-2 text-sm">
-          <p>
-            Premium used: {formatNumber(premium, 2, "$")} per share ({premiumSource})
-          </p>
-          <p>Breakeven at expiry: {formatNumber(breakeven, 2, "$")}</p>
-          <p>Max profit: {maxProfit === Infinity ? "Unlimited" : formatNumber(maxProfit, 2, "$")}</p>
-          <p>Max loss: {maxLoss === Infinity ? "Unlimited" : formatNumber(maxLoss, 2, "$")}</p>
-        </div>
+      {/* P&L summary: one row per value (label left, value right), so it fits at any width.
+          Green/red only for money results: max profit and max loss, and only when not zero
+          ($0 stays neutral). "Unlimited" (Infinity) counts as > 0, so it keeps its color. */}
+      <section className="rounded-xl border border-neutral-800 bg-neutral-900 p-4">
+        <h2 className="mb-2 font-semibold text-neutral-100">P&amp;L at expiry ({positionText})</h2>
+        <dl className="divide-y divide-neutral-800 text-sm">
+          <SummaryRow
+            label={`Premium used (${premiumSource})`}
+            value={`${formatMoney(premium)} / share`}
+          />
+          <SummaryRow label="Breakeven" value={formatMoney(breakeven)} />
+          <SummaryRow
+            label="Max profit"
+            value={maxProfit === Infinity ? "Unlimited" : formatMoney(maxProfit)}
+            valueClass={maxProfit > 0 ? "text-emerald-400" : undefined}
+          />
+          <SummaryRow
+            label="Max loss"
+            value={maxLoss === Infinity ? "Unlimited" : formatMoney(maxLoss)}
+            valueClass={maxLoss > 0 ? "text-red-400" : undefined}
+          />
+        </dl>
       </section>
-    </>
+
+      {/* Payoff chart: P&L per position, at expiry and today. */}
+      <section className="min-w-0 rounded-xl border border-neutral-800 bg-neutral-900 p-4">
+        <h2 className="mb-3 font-semibold text-neutral-100">Payoff ({positionText}, per position)</h2>
+        <PayoffChart data={chartData} spot={S} breakeven={breakeven} />
+      </section>
+    </div>
+  );
+}
+
+// One line of the P&L summary. min-w-0 + truncate: a very long value is cut with "…", never overflows.
+function SummaryRow({ label, value, valueClass = "text-neutral-100" }: { label: string; value: string; valueClass?: string }) {
+  return (
+    <div className="flex items-baseline justify-between gap-3 py-2">
+      <dt className="text-neutral-400">{label}</dt>
+      <dd className={"min-w-0 truncate text-base font-semibold " + valueClass} title={value}>
+        {value}
+      </dd>
+    </div>
   );
 }

@@ -33,7 +33,7 @@ The UI converts to position values: × 100 × quantity × (+1 long / −1 short)
 ## Conventions
 - **Time:** T = days / 365.
 - **Percentages:** users type percentages; inputs are divided by 100 before the math.
-- **Precision:** do all math at full precision; round only for display (price 2 decimals, Greeks 2–4 decimals).
+- **Precision:** do all math at full precision; round only for display (price 2 decimals, Greeks 2–4 decimals). Money: thousands separators ($9,500.00); from 1,000,000 compact ($1M, $1.25M, $3.4B).
 - **Short positions:** all position Greeks flip sign (delta, gamma, theta, vega, rho). The option's price does not flip; P&L and position value do.
 - **Payoff chart x-axis:** spot ± 20% (possibly user-adjustable later).
 - **Invalid input:** never show NaN. Show a message instead (same approach as the converter).

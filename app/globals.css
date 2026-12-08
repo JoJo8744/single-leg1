@@ -1,1 +1,13 @@
 @import "tailwindcss";
+
+/* Dark theme only. @layer base is Tailwind's place for page-wide defaults.
+   Components also set their own text colors, so nothing depends on this rule alone. */
+@layer base {
+  html {
+    color-scheme: dark; /* dark scrollbars and built-in form parts */
+  }
+
+  body {
+    @apply bg-neutral-950 text-neutral-100;
+  }
+}

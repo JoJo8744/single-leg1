@@ -1,6 +1,6 @@
 "use client";
 
-// A two-button switch, e.g. [ Call | Put ]. The selected button is filled.
+// A two-button switch, e.g. [ Call | Put ]. The selected button is filled with the accent color.
 //
 // <T extends string> is a TypeScript "generic": T is filled in by whoever uses the toggle.
 // For Call/Put, T becomes "call" | "put", so onChange hands back exactly that type
@@ -18,10 +18,11 @@ export default function SegmentedToggle<T extends string>({
   onChange: (newValue: T) => void;
 }) {
   return (
-    <div className="flex flex-col gap-1">
-      <span className="text-sm font-medium">{label}</span>
-      <div className="flex">
-        {options.map((option, i) => {
+    <div className="flex min-w-0 flex-col gap-1.5">
+      <span className="text-sm font-medium text-neutral-300">{label}</span>
+      {/* The dark "track"; the buttons sit inside it. */}
+      <div className="flex gap-1 rounded-lg bg-neutral-800 p-1">
+        {options.map((option) => {
           const selected = option.value === value;
           return (
             <button
@@ -30,9 +31,12 @@ export default function SegmentedToggle<T extends string>({
               aria-pressed={selected} // tells screen readers which one is on
               onClick={() => onChange(option.value)}
               className={
-                "flex-1 border border-gray-900 px-3 py-2 " +
-                (i === 0 ? "rounded-l " : "rounded-r ") +
-                (selected ? "bg-gray-900 text-white" : "bg-white text-gray-900")
+                // min-h-11 = 44px: the minimum comfortable tap height on a phone.
+                "min-h-11 flex-1 rounded-md px-3 text-sm transition-colors " +
+                "focus-visible:outline-2 focus-visible:outline-sky-400 " +
+                (selected
+                  ? "bg-sky-500 font-semibold text-neutral-950"
+                  : "text-neutral-300 hover:bg-neutral-700")
               }
             >
               {option.label}

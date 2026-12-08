@@ -26,8 +26,8 @@ Single-leg options calculator: Black-Scholes price, Greeks and a payoff chart. I
 | 9 | Payoff chart with Recharts | ✅ done | Heavy AI |
 | 10 | Call/Put and Long/Short toggles, quantity | ✅ done | AI codes, owner verifies signs flip correctly for shorts |
 | 11 | Edge cases and validation (no NaN, T = 0) | ✅ done | AI finds cases, owner decides behavior |
-| 12 | Tailwind styling and mobile layout | **next** | Heavy AI |
-| 13 | Deploy and compare with a real trade on tastytrade | todo | Owner |
+| 12 | Tailwind styling and mobile layout | ✅ done | Heavy AI |
+| 13 | Deploy and compare with a real trade on tastytrade | **next** | Owner |
 
 Do one step at a time. Update the status column in this file when a step is finished.
 
@@ -45,7 +45,7 @@ lib/                     pure functions, each with a *.test.ts next to it
   pricing.ts          wrapper: Black-Scholes when T > 0, expiry rules when T = 0
   payoff.ts           toPosition (the only × 100 × qty × direction), chart data, breakeven, max P/L
   validate.ts         all input validation + toMathUnits (the only % / 100 and days / 365)
-  format.ts           formatNumber: the only display rounding; NaN/Infinity/null -> "—", no "-0.00"
+  format.ts           formatNumber + formatMoney ($9,500.00, $1.25M): the only display rounding; NaN/Infinity/null -> "—", no "-0.00"
 SPEC.md
 ```
 
@@ -68,7 +68,7 @@ rho(S, K, T, r, sigma, type)
 - Do **not** change this file unless the owner asks. The owner wrote it as a learning exercise; don't refactor it for style.
 - Only `lib/pricing.ts` (and tests) may import `lib/blackScholes.ts`. Everything else gets prices and Greeks from `pricing.ts`.
 - After any change to `lib/`, run `npm test`. All tests must pass.
-- No rounding in the math. Round only when displaying, and only through `formatNumber` in `lib/format.ts`.
+- No rounding in the math. Round only when displaying, and only through `formatNumber` / `formatMoney` in `lib/format.ts`.
 
 ## Conventions (from SPEC.md)
 - Users type **percentages** (IV 55.5, rate 4); divide by 100 right before calling the math.
